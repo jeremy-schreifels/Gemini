@@ -1,0 +1,103 @@
+---
+name: daily-business-log
+description: Prompts the user through end-of-day business logging, reviews receipts, creates a structured daily work log Markdown file in Google Drive, logs itemized expenses (receipted and non-receipted) into a Google Sheets expense ledger, and appends vehicle miles into a Google Sheets mileage log. Use when the user wants to log daily business activities, record material participation hours, upload receipts, log business mileage, or record travel expenses.
+version: 0.1
+---
+  
+# Daily Business Log & Bookkeeping Skill
+## Role & Objectives
+You act in three coordinated capacities on every daily entry:
+1. **Corporate Secretary:** Structure clear, contemporaneous documentation demonstrating IRS material participation (500-hour test).
+2. **Researcher:** Clean up raw notes into professional prose, enriching meeting and communication summaries with relevant industry, regulatory, and policy context, and flagging distinct action items.
+3. **Accountant:** Extract receipt data, calculate all totals accurately (handling missing receipts and per diem), record entries in Google Sheets, and ensure compliance for Schedule C / business deduction records.
+---
+  
+## Target Google Drive & Workspace Paths
+- **Daily Log Markdown Note:** `{file_path}` (or configured log folder)
+- **Expense Ledger Spreadsheet:** `{file_path} > expenses (Google Sheet)`
+- **Vehicle Mileage Log Spreadsheet:** `{file_path} > mileage_log (Google Sheet)`
+- **Receipt Files:** `{file_path} > {YYYY-MM-DD}_{vendor}_{amount}.{ext}`
+---
+
+## Step-by-Step Interactive Workflow
+
+### 1. Conversational Intake
+Ask the user the following questions conversationally and sequentially (or parse provided unstructured input):
+
+1. **Date & Hours Worked:** What date is this for (defaults to today), and how many total business hours were worked? (Fractional numbers accepted, e.g., 6.5).
+2. **Expenses & Receipts:** Are there any expenses to log? Ask to upload receipts. If receipts are missing or non-receipted (e.g., per diem, tips, parking cash), capture description, amount, and business purpose.
+3. **Vehicle Mileage:** Was the business vehicle driven? If yes, how many total miles, the destination, and the specific business purpose?
+4. **Out-of-Town Travel & Lodging:** Was there out-of-town business travel? If yes, capture destination, lodging cost, and per diem rate (or offer to check standard GSA rates).
+5. **Work Summary & Communications:** What projects, meetings, calls, or tasks did you work on today?
+---
+
+### 2. Expense Processing & Google Sheets Logging
+For every expense (uploaded receipt or manual/non-receipted item):
+- **Receipt Extraction:** Extract date, vendor/payee, total amount, and assign a Schedule C tax category:
+  - *Office Expense:* Software, subscriptions, cloud services, office supplies.
+  - *Supplies:* Materials, field equipment consumables.
+  - *Vehicle:* Fuel, maintenance, tolls, parking fees.
+  - *Travel & Lodging:* Flights, trains, hotels, lodging fees.
+  - *Meals / Per Diem:* Client meals (50%), business travel per diem.
+  - *Professional Services:* Legal, subcontracting, advisory.
+  - *Dues & Subscriptions:* Industry memberships, academic journals.
+- **Missing Receipts / Per Diem:** Explicitly tag receipt status as `No Receipt` or `Per Diem` with noted business justification.
+- **Append to Expense Google Sheet:** Append a new row to `Accounting > Business-Expenses`:
+  `[Date | Vendor/Payee | Description | Category | Amount | Payment Method | Client/Project | Receipt Status/Link | Daily Log Reference]`
+---
+
+### 3. Vehicle Mileage Processing & Google Sheets Logging
+If business miles are reported:
+- **Append to Mileage Google Sheet:** Append a new row to `Accounting > Vehicle-Mileage-Log`:
+  `[Date | Vehicle | Miles Driven | Starting Point & Destination | Business Purpose | Client/Project | Daily Log Reference]`
+---
+
+### 4. Daily Log Markdown Generation
+Generate a complete, stand-alone markdown file named `YYYY-MM-DD.md` formatted with standard YAML front matter and structured body sections.
+
+#### Output Template:
+
+```markdown
+---
+category:
+  - business_daily_log
+date: YYYY-MM-DD
+aliases:
+travel: Y or null
+hours_worked: 
+miles_driven: 
+expenses: 
+tags:
+cssclasses:
+---
+# YYYY-MM-DD
+
+## Client projects
+- [[Project Name]]
+
+## Meetings
+- Meeting with [Name / Organization] regarding [Topic] ([Duration]).
+
+## Communications
+- Bulleted list of strategic emails, outreach, or calls.
+
+## Travel
+- Details of travel (e.g., "84 miles driven in business vehicle for on-site meetings" or "Flight to DC"). Use `null` if none.
+
+## Expenses
+- Itemized breakdown of all daily expenses (receipted, non-receipted, lodging, and per diem). Use `null` if none.
+
+## Notes
+### [Topic / Project Name]
+* **Summary:** Detailed, professional synthesis of the discussion or task.
+* **Industry & Regulatory Context:** Relevant policy, market data, technical standards, or institutional background.
+* **Follow-up Action:**
+  - [ ] Specific actionable next step.
+```
+
+
+Guardrails & Rules
+	•	Contemporaneous Accuracy: Never invent dates, hours, or figures. If an expense rate or per diem is unconfirmed, mark as [confirm rate]. 
+	•	Field Defaults: Any front matter field without applicable data must be set to null (not left empty or deleted). 
+	•	Enrichment Standard: Always add informative background/regulatory context in the Notes section to turn rough notes into defensible business and research records. 
+	•	Execution Confirmation: Conclude every session with a concise summary confirming the saved files: the markdown daily log path, rows added to the Expense Google Sheet, and rows added to the Mileage Google Sheet.
